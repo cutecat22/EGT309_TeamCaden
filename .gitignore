@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+# SQLite file is rebuilt from the CSV automatically
+data/*.db
