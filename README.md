@@ -1,148 +1,272 @@
 # EGT309 Machine Maintenance Prediction (Team Caden)
 
 **Group name:** Team Caden
-**Group members:** `Lee Dong Geon`, `Han Jun Yi Joash`, `Yenuga Aryeesh`
 
-Goal: predict `maintenance_required` (0 = no, 1 = yes) from sensor readings of 50 machines, so the maintenance team
-can be alerted before a machine fails.
+**Group members:** Lee Dong Geon, Han Jun Yi Joash, Yenuga Aryeesh
 
-## 1. Who wrote which file
+## 1. Project Overview
 
-Each member wrote at least one `.py` file and can explain it in the code walkthrough.
+The aim of our project is to predict whether a machine requires maintenance based on its readings. This can help the maintenance team identify potential problems and reduce unexpected machine downtime.
 
-| File | What it does | Written by |
-| --- | --- | --- |
-| `src/ingestion.py`  Loads the CSV into SQLite and reads it back with SQL 
-| `src/preprocessing.py`  Time-based split, cleaning, feature engineering 
-| `src/models.py` Builds the three models and their tuning grids from the config 
-| `src/trainer.py`  Trains each model and tunes it with time-ordered cross-validation 
-| `src/evaluator.py`  Metrics, confusion matrices, feature importance, result files 
-| `src/pipeline.py`, `src/main.py`, `run.sh`  Runs all stages in order; command-line options 
-| `src/config.yaml`  All settings (paths, features, models, tuning)  shared 
-| `eda.ipynb`  Exploratory data analysis  
+Our dataset contains 100,000 readings from 50 machines. The target column is `maintenance_required`, where 0 means maintenance is not required and 1 means maintenance is required.
 
-## 2. Project structure
 
-```
-data/proj_machine_readings.csv     raw data (a SQLite copy is built automatically)
-src/                               pipeline code and config.yaml
-eda.ipynb                          exploratory data analysis
-saved_model/                       the best trained model for each feature set (.joblib)
-outputs/                           results: comparison table, charts, tuned parameters
-docker/                            Docker development environment
-run.sh                             runs the whole pipeline
-requirements.txt                   libraries and versions
-```
+## 2. Project Structure
 
-## 3. How to run the pipeline
+| File or folder | Description |
+| --- | --- |
+| `data/` | Contains the original CSV dataset |
+| `src/` | Python scripts and configuration file |
+| `eda.ipynb` | EDA and findings |
+| `saved_model/` | Best trained models |
+| `outputs/` | Model results, graphs and tuning parameters |
+| `docker/` | Docker development environment |
+| `run.sh` | Script to run the pipeline |
+| `requirements.txt` | Required Python libraries |
 
-Needs Python 3.11 or newer. From the project folder:
+## 3. How to Run the Project
+
+The pipeline was tested using Python 3.13.
+
+Open the project folder in VS Code and enter the following commands in the terminal:
 
 ```bash
-pip install -r requirements.txt
-bash run.sh                  # full run with tuning (about 2 minutes on 2 CPU cores)
-bash run.sh --no-tuning      # quick run with fixed settings (about 30 seconds)
+python -m pip install -r requirements.txt
+python src/main.py
 ```
 
-On Windows use Git Bash for `bash run.sh`, or run `python src/main.py` directly.
+The first command installs the required libraries. The second command runs the full machine learning pipeline, including data preprocessing, training, tuning and evaluation.
 
-Useful options (all settings live in `src/config.yaml`, so no code edits are needed):
+To run the pipeline without hyperparameter tuning:
+
+```bash
+python src/main.py --no-tuning
+```
+
+To train specific models:
 
 ```bash
 python src/main.py --models random_forest gradient_boosting
+```
+
+To use only sensor readings:
+
+```bash
 python src/main.py --feature-sets A_sensors_only
+```
+
+To use a different configuration file:
+
+```bash
 python src/main.py --config path/to/other_config.yaml
 ```
 
-The run prints a comparison table and writes `outputs/model_comparison.csv`, `outputs/best_params.json`,
-confusion-matrix and feature-importance charts, and the best models to `saved_model/`.
-To use a saved model, add `src` to the Python path first, then
-`joblib.load("saved_model/best_model_C_with_status_and_life.joblib")`. It contains the fitted preprocessor and model.
+The pipeline settings can also be changed in `src/config.yaml` without editing the Python scripts.
 
-### Docker development environment
+After the pipeline finishes, the evaluation results will be stored in `outputs/` and the best trained models will be stored in `saved_model/`.
 
-See `docker/DockerREADME.md`. In short: open a terminal in `docker/`, run `docker compose up --build`, then open
-http://localhost:8888. The project is mounted at `/app`. Open a terminal in JupyterLab and run `bash run.sh` there to
-run the pipeline inside the container. No Git is needed.
+The saved `.joblib` files contain the fitted preprocessor and model, allowing them to be reused without retraining. The `src` directory must be added to the Python path before loading them with `joblib.load()`.
 
-## 4. Key findings from the EDA (`eda.ipynb`)
+### Running with Docker
 
-- 100,000 readings from 50 machines. 19.7% need maintenance, so accuracy alone is misleading.
-- `temperature` is missing in 14% of rows. The gaps look random (same rate in both classes).
-- 6.7% of `vibration` values are negative, but their size and maintenance rate match the positive ones.
-- Readings above 90 for temperature or beyond ±80 for vibration only occur in anomaly-flagged rows.
-- `anomaly_flag`, `downtime_risk` and `failure_type` give away the answer (`downtime_risk` duplicates `anomaly_flag`).
-  Every row with `machine_status = 2` (failure) needs maintenance. `predicted_remaining_life` of 24 hours or less
-  means maintenance 88.5% of the time.
-- Temperature and vibration differ between the classes. Humidity, pressure and energy consumption do not.
-- Maintenance rates are similar across machines (about 17% to 21.5%), so `machine_id` is not useful.
+More detailed instructions can be found in `docker/DockerREADME.md`.
 
-## 5. Feature engineering and why
+Open a terminal inside the `docker` folder and run:
 
-| Feature step | Reason |
+```bash
+docker compose up --build
+```
+
+Open http://localhost:8888 to access JupyterLab.
+
+The project folder is mounted at `/app`. Open a terminal in JupyterLab and run:
+
+```bash
+bash run.sh
+```
+
+## 4. EDA Findings
+
+During our exploratory data analysis, we found the following:
+
+- The dataset contains 100,000 readings from 50 machines.
+- Around 19.7% of the readings require maintenance. This shows that the dataset is imbalanced.
+- Around 14% of temperature readings are missing.
+- Around 6.7% of vibration readings are negative. The negative and positive readings have similar magnitudes and maintenance rates.
+- Extreme temperature and vibration readings are associated with anomaly-flagged rows.
+- `anomaly_flag`, `downtime_risk` and `failure_type` are closely related to the target and may cause data leakage.
+- All readings with a machine status of 2 (failure) require maintenance.
+- Around 88.5% of readings with a predicted remaining life of 24 hours or less require maintenance.
+- Temperature and vibration show clearer differences between the maintenance and non-maintenance classes.
+- Humidity, pressure and energy consumption show less obvious relationships with the target.
+- Maintenance rates are similar across the 50 machines, ranging from around 17% to 21.5%.
+
+These findings helped us decide how to clean the data and which features to use for model training.
+
+## 5. Data Preprocessing and Feature Engineering
+
+| Method | Reason |
 | --- | --- |
-| Fill missing `temperature` with the **training-set median** and add a `temperature_missing` flag | 14% is too many rows to drop. The median is robust to extremes. Fitting on training rows only avoids leaking test information. |
-| Use `vibration_abs` (size of vibration) instead of `vibration` | The sign adds nothing: same average size and maintenance rate for negative and positive readings. |
-| One-hot encode `machine_status` | The codes 0, 1, 2 are categories, not a scale. |
-| Drop `anomaly_flag`, `downtime_risk`, `failure_type` | They determine the target on their own (leakage). |
-| Drop `machine_id` | A label with no signal. |
-| Keep humidity, pressure, energy consumption | They add almost nothing (importance near zero) but cost nothing, and correlation only rules out linear links. |
+| Median imputation for temperature | Around 14% of the temperature values are missing. Removing these rows would result in unnecessary data loss. The median is also less affected by extreme values. |
+| Add a temperature missing flag | Allows the model to check whether missing temperature values are useful for prediction. |
+| Convert vibration to absolute values | Negative and positive vibration readings have similar patterns, so we focus on the magnitude. |
+| One-hot encode machine status | Machine status contains categories rather than continuous numerical values. |
+| Remove anomaly flag, downtime risk and failure type | These columns are closely related to the target and could lead to data leakage. |
+| Remove machine ID | Maintenance rates are similar across machines, suggesting that machine ID may have limited usefulness. |
+| Keep humidity, pressure and energy consumption | Although their relationships with maintenance are weaker, we kept them to allow the models to explore possible patterns. |
 
-**Feature sets.** `machine_status` and `predicted_remaining_life` may not be known before a failure, so the pipeline
-reports two honest versions of the problem:
+The median is calculated using the training data instead of the test data.
 
-- **A, sensors only:** the strict "predict from the readings" case.
-- **C, sensors + `machine_status` + `predicted_remaining_life`:** if those columns are available at prediction time.
+### Feature Sets
 
-(`B_with_status` is also defined in `config.yaml` and can be switched on.)
+We used two feature sets to compare how different inputs affect the models.
 
-**Split.** The last 20% of rows by time are the test set. Cross-validation inside the training data is also
-time-ordered (`TimeSeriesSplit`), so a model is never validated on rows earlier than the ones it trained on.
+**Feature Set A: Sensors only**
 
-## 6. Models, tuning and why
+Uses the sensor readings without machine status and predicted remaining life. This allows us to evaluate how well maintenance can be predicted using sensor data alone.
 
-Three models of increasing flexibility:
+**Feature Set C: Sensors, machine status and predicted remaining life**
 
-1. **Logistic regression** (with feature scaling): a simple, interpretable baseline. It can only draw straight-line boundaries.
-2. **Random forest:** many decision trees averaged together. It captures threshold rules (for example "temperature above 90") and is robust to outliers.
-3. **Gradient boosting** (`HistGradientBoostingClassifier`): trees built one after another, each fixing the last one's mistakes. It is usually the strongest on tables of numbers and handles missing values natively.
+Includes machine status and predicted remaining life in addition to sensor readings.
 
-All three use class weights to compensate for the 80/20 imbalance.
+We wanted to see how much these additional features improve the results. However, they may not always be available before a machine fails, so we need to be careful when interpreting the results.
 
-**Tuning:** `RandomizedSearchCV` with 3 time-ordered folds, scoring F1 on the maintenance class. Random search tries a
-sample of the parameter grid instead of every combination, which keeps the run short. The best model per feature set is
-chosen on the **cross-validation score**, never on the test set.
+Feature Set B, which includes sensors and machine status, is also available in the configuration file.
 
-Tuning removed the random forest's overfitting: with default settings it scored F1 1.00 on the training data but 0.58 on
-the test set (sensors only). After tuning, its training F1 is 0.58, matching the test F1.
+### Training and Testing Split
 
-## 7. Metrics
+We used an 80:20 chronological split.
 
-The cost of a miss (unplanned downtime) is higher than a false alarm, so **recall** on the maintenance class matters most,
-but a model that alerts on everything is useless, so we report **F1** (the balance of precision and recall) as the main number.
-We also report precision, ROC-AUC and PR-AUC. Accuracy is not used because always predicting "no maintenance" would score 80%.
+The earlier 80% of the readings are used for training, while the later 20% are used for testing.
 
-## 8. Results (test set: last 20% of rows)
+We chose this method because the data contains timestamps. Training on earlier readings and testing on later readings is closer to how the model would be used in a real situation.
 
-| Feature set | Model | Precision | Recall | F1 | ROC-AUC | Train F1 | CV F1 |
+## 6. Model Selection and Justification
+
+We selected three machine learning models for this project.
+
+### Logistic Regression
+
+We chose Logistic Regression as our baseline model because it is simple and easy to interpret.
+
+It allows us to compare the performance of a basic classification model against more complex models. However, it may struggle to capture non-linear relationships between sensor readings and maintenance requirements.
+
+### Random Forest
+
+We chose Random Forest because it can identify complex patterns and threshold-based relationships in the data.
+
+For example, a machine may require maintenance when its temperature or vibration exceeds a certain level.
+
+Random Forest combines multiple decision trees, which helps reduce overfitting compared to using a single decision tree.
+
+### Gradient Boosting
+
+We used HistGradientBoostingClassifier as our Gradient Boosting model.
+
+It builds trees sequentially, with each new tree learning from the errors of the previous trees. We chose this model because it can capture complex relationships in numerical and tabular data.
+
+All three models use class weights to account for the imbalance between maintenance and non-maintenance readings.
+
+### Hyperparameter Tuning
+
+We used RandomizedSearchCV to find suitable hyperparameters for each model.
+
+Instead of testing every possible combination, random search tests selected combinations. This reduces the time needed for tuning.
+
+We also used TimeSeriesSplit with three folds to maintain the chronological order of the data during cross-validation.
+
+F1-score is used to compare the different hyperparameter combinations. During the tuned run, the best model for each feature set is selected based on its cross-validation F1-score.
+
+Before tuning, Random Forest achieved a training F1-score of approximately 1.00 but a test F1-score of approximately 0.58 for Feature Set A. After tuning, the training and testing scores became much closer, suggesting that overfitting was reduced.
+
+## 7. Evaluation Metrics
+
+We used the following metrics to evaluate our models:
+
+| Metric | Reason |
+| --- | --- |
+| Precision | Measures how often a maintenance prediction is correct. |
+| Recall | Measures how many actual maintenance cases are detected. |
+| F1-score | Provides a balance between precision and recall. |
+| ROC-AUC | Measures how well the model distinguishes between the two classes. |
+| PR-AUC | Helps evaluate model performance when the dataset is imbalanced. |
+
+We chose F1-score as our main comparison metric because around 80% of the readings do not require maintenance.
+
+If a model always predicts that maintenance is not required, it could achieve around 80% accuracy without correctly detecting any maintenance cases.
+
+Recall is also important because missing a maintenance case could lead to machine failure and downtime.
+
+However, too many incorrect maintenance alerts could waste time and resources. Therefore, we also consider precision when comparing the models.
+
+## 8. Model Results
+
+The following results were obtained using the last 20% of the dataset as the test set.
+
+| Feature Set | Model | Precision | Recall | F1 | ROC-AUC | Train F1 | CV F1 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| A: sensors only | Logistic regression | 0.298 | 0.620 | 0.402 | 0.688 | 0.388 | 0.387 |
-| A: sensors only | Random forest | 0.999 | 0.405 | 0.577 | 0.723 | 0.578 | 0.577 |
-| A: sensors only | Gradient boosting | 0.923 | 0.412 | 0.570 | 0.719 | 0.578 | 0.563 |
-| C: + status + remaining life | Logistic regression | 0.871 | 0.986 | 0.925 | 0.997 | 0.921 | 0.919 |
-| C: + status + remaining life | Random forest | 0.969 | 0.998 | 0.983 | 1.000 | 0.984 | 0.983 |
-| C: + status + remaining life | **Gradient boosting (selected)** | 0.979 | 0.991 | 0.985 | 1.000 | 0.994 | 0.986 |
+| A | Logistic Regression | 0.298 | 0.620 | 0.402 | 0.688 | 0.388 | 0.387 |
+| A | Random Forest | 0.999 | 0.405 | 0.577 | 0.723 | 0.578 | 0.577 |
+| A | Gradient Boosting | 0.923 | 0.412 | 0.570 | 0.719 | 0.578 | 0.563 |
+| C | Logistic Regression | 0.871 | 0.986 | 0.925 | 0.997 | 0.921 | 0.919 |
+| C | Random Forest | 0.969 | 0.998 | 0.983 | 1.000 | 0.984 | 0.983 |
+| C | Gradient Boosting | 0.979 | 0.991 | 0.985 | 1.000 | 0.994 | 0.986 |
 
-*Numbers can differ slightly on other machines or library versions.* Full table: `outputs/model_comparison.csv`;
-tuned parameters: `outputs/best_params.json`.
+Results may differ slightly depending on the environment and library versions.
 
-**Reading the results**
+### Feature Set A Results
 
-- With **sensors only**, the best F1 is about 0.57. The models are very precise (they catch the extreme temperature and
-  vibration cases) but recall is only about 40%: most maintenance readings are not visible in the sensors alone.
-  Temperature and vibration are the only useful sensors (`outputs/feature_importance_A_sensors_only.png`).
-- With **status and remaining life**, F1 reaches about 0.98. Those two columns carry most of the importance
-  (`outputs/feature_importance_C_with_status_and_life.png`), so this score depends on them being known in advance.
-- Gradient boosting and random forest are almost tied. Gradient boosting has the best cross-validation F1, so it is
-  selected for set C. Logistic regression is clearly weaker because the rules are thresholds, not straight lines.
-- Train, cross-validation and test F1 are close for the tuned models, so there is no sign of serious overfitting.
+Random Forest was selected for Feature Set A because it achieved the highest cross-validation F1-score.
+
+It achieved a test F1-score of approximately 0.577. Although its precision was high, its recall was only around 40.5%.
+
+This means that most of its maintenance predictions were correct, but it missed many actual maintenance cases.
+
+### Feature Set C Results
+
+Gradient Boosting was selected for Feature Set C because it achieved the highest cross-validation F1-score.
+
+It achieved a test F1-score of approximately 0.985, which was slightly higher than Random Forest.
+
+The results show that adding machine status and predicted remaining life significantly improved model performance.
+
+However, this also means that the model depends heavily on these two features. They must be available before maintenance is required for the model to be useful for early prediction.
+
+## 9. Feature Importance
+
+We used permutation importance to identify which features contributed most to the selected models.
+
+For Feature Set A, temperature and vibration were the most important features.
+
+For Feature Set C, machine failure status and predicted remaining life were the most important features, followed by temperature and vibration.
+
+These results are consistent with our EDA findings.
+
+## 10. Pipeline Outputs
+
+The following files are generated after running the pipeline:
+
+| Output | Description |
+| --- | --- |
+| `outputs/model_comparison.csv` | Evaluation results for all model configurations |
+| `outputs/best_params.json` | Best hyperparameters found during tuning |
+| `outputs/confusion_matrices_A_sensors_only.png` | Confusion matrices for Feature Set A |
+| `outputs/confusion_matrices_C_with_status_and_life.png` | Confusion matrices for Feature Set C |
+| `outputs/feature_importance_A_sensors_only.png` | Feature importance for Feature Set A |
+| `outputs/feature_importance_C_with_status_and_life.png` | Feature importance for Feature Set C |
+| `saved_model/best_model_A_sensors_only.joblib` | Trained Random Forest model and preprocessor |
+| `saved_model/best_model_C_with_status_and_life.joblib` | Trained Gradient Boosting model and preprocessor |
+
+## 11. Conclusion and Limitations
+
+We successfully developed a machine learning pipeline that imports, processes, trains, tunes and evaluates the models.
+
+Random Forest performed best when using sensor readings alone, while Gradient Boosting performed best when machine status and predicted remaining life were included.
+
+Although Feature Set C achieved much better results, we cannot assume that these results represent early maintenance prediction unless the additional features are available before failure.
+
+Feature Set A provides a sensor-only alternative, but its recall needs improvement.
+
+The training, cross-validation and testing results are relatively close after tuning. However, this does not rule out data leakage or overfitting.
+
+Future improvements include fitting preprocessing separately within each cross-validation fold and improving recall without generating too many false alarms.
