@@ -1,7 +1,9 @@
+# Project libraries (versions tested together on Python 3.13; needs Python 3.11 or newer)
 pandas==3.0.5
 numpy==2.5.3
 matplotlib==3.11.2
 seaborn==0.13.2
 scikit-learn==1.9.1
+PyYAML==6.0.3
 # Lets VS Code and Jupyter run the notebook
 ipykernel==7.4.0
