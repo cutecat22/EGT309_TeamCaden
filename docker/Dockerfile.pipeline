@@ -1,0 +1,12 @@
+# Pipeline container: runs the whole ML pipeline (ingest -> clean -> train -> tune -> evaluate -> save).
+# Build context is the repo root (see docker-compose.yml). No JupyterLab here, so the image stays small.
+FROM python:3.13-slim
+
+WORKDIR /app
+
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
+
+# The project folder is mounted at /app by docker-compose.yml, so results are written back to
+# outputs/ and saved_model/ on the host. Extra options go after the service name, e.g. --no-tuning.
+ENTRYPOINT ["bash", "run.sh"]
