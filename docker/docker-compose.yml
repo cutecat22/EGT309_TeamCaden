@@ -1,5 +1,11 @@
-# Run from inside this docker/ folder:  docker compose up --build
-# Then open http://localhost:8888 to browse and run the project files.
+# Run from inside this docker/ folder.
+#
+#   Development (JupyterLab to view and run the code):
+#       docker compose up --build            then open http://localhost:8888
+#
+#   Pipeline (runs the full pipeline once and exits):
+#       docker compose run --rm --build pipeline
+#       docker compose run --rm --build pipeline --no-tuning     (quick run, about 30 seconds)
 services:
   jupyter:
     build:
@@ -9,3 +15,11 @@ services:
       - "127.0.0.1:8888:8888"        # only reachable from this computer
     volumes:
       - ..:/app                      # the project folder appears at /app inside the container
+
+  pipeline:
+    profiles: ["pipeline"]           # not started by "docker compose up"; only when asked for by name
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.pipeline
+    volumes:
+      - ..:/app                      # results are written back to outputs/ and saved_model/

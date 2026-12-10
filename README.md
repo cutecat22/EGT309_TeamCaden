@@ -69,21 +69,45 @@ The saved `.joblib` files contain the fitted preprocessor and model, allowing th
 
 ### Running with Docker
 
-More detailed instructions can be found in `docker/DockerREADME.md`.
+### Running with Docker
 
-Open a terminal inside the `docker` folder and run:
+Make sure Docker Desktop is running before entering the commands below.
 
-```bash
-docker compose up --build
-```
+#### Development environment
 
-Open http://localhost:8888 to access JupyterLab.
-
-The project folder is mounted at `/app`. Open a terminal in JupyterLab and run:
+From the main project folder, run:
 
 ```bash
-bash run.sh
+cd docker
+docker compose up -d --build jupyter
 ```
+
+Open http://localhost:8888 to access JupyterLab. The project folder is mounted at `/app`, allowing us to access and edit the project files inside the container.
+
+#### Machine learning pipeline
+
+From the docker folder, run:
+
+```bash
+docker compose build pipeline
+docker compose run --rm pipeline
+```
+
+The pipeline automatically imports the data, performs preprocessing, trains and tunes the models, and generates the evaluation results.
+
+The results are saved in the `outputs/` folder and the selected models are saved in `saved_model/`.
+
+We tested the pipeline both locally using Python and inside Docker. Both environments produced the same model evaluation scores.
+
+#### Stopping Docker
+
+To stop the development container, run:
+
+```bash
+docker compose down
+```
+
+For more information, refer to `docker/DockerREADME.md`.
 
 ## 4. EDA Findings
 

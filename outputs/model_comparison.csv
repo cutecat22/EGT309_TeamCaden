@@ -1,7 +1,7 @@
 feature_set,model,precision,recall,f1,roc_auc,pr_auc,train_f1,cv_f1,fit_seconds
-A_sensors_only,logistic_regression,0.2979,0.6202,0.4024,0.6879,0.4954,0.3877,0.3868,12.0911
-A_sensors_only,random_forest,0.9994,0.4052,0.5766,0.7228,0.6157,0.5777,0.5767,46.3256
-A_sensors_only,gradient_boosting,0.9234,0.412,0.5697,0.7191,0.6131,0.578,0.5634,16.4529
-C_with_status_and_life,logistic_regression,0.8713,0.9859,0.9251,0.9968,0.9874,0.9213,0.919,0.9815
-C_with_status_and_life,random_forest,0.969,0.998,0.9833,0.9999,0.9996,0.9843,0.9825,33.2724
-C_with_status_and_life,gradient_boosting,0.9792,0.991,0.985,0.9999,0.9996,0.9943,0.9858,21.5222
+A_sensors_only,logistic_regression,0.2979,0.6202,0.4024,0.6879,0.4954,0.3877,0.3868,9.9469
+A_sensors_only,random_forest,0.9994,0.4052,0.5766,0.7228,0.6157,0.5777,0.5767,87.1123
+A_sensors_only,gradient_boosting,0.9234,0.412,0.5697,0.7191,0.6131,0.578,0.5634,28.0858
+C_with_status_and_life,logistic_regression,0.8713,0.9859,0.9251,0.9968,0.9874,0.9213,0.919,2.5895
+C_with_status_and_life,random_forest,0.969,0.998,0.9833,0.9999,0.9996,0.9843,0.9825,63.9193
+C_with_status_and_life,gradient_boosting,0.9792,0.991,0.985,0.9999,0.9996,0.9943,0.9858,34.4134
