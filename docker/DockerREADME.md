@@ -33,3 +33,15 @@ Other options from `src/main.py` work the same way, for example
 The project folder is mounted into the container, so the results appear on your computer in `outputs/`
 (comparison table, charts, tuned parameters) and `saved_model/` (the best model for each feature set).
 All settings live in `src/config.yaml`.
+
+## Viewing the results
+
+The results are saved in the project folder, not inside the container, so they stay after the container stops:
+
+- `outputs/model_comparison.csv`: precision, recall, F1 and AUC for every model and feature set
+- `outputs/confusion_matrices_*.png` and `outputs/feature_importance_*.png`: charts
+- `outputs/best_params.json`: the tuned settings
+- `saved_model/`: the best trained model for each feature set
+
+In JupyterLab (service 1), open the `outputs` folder in the file browser on the left and double-click a file to view it.
+A finished run is already included in `outputs/`, so the results can be viewed without running anything.
