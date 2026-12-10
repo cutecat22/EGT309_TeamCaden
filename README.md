@@ -20,9 +20,28 @@ Our dataset contains 100,000 readings from 50 machines. The target column is `ma
 | `eda.ipynb` | EDA and findings |
 | `saved_model/` | Best trained models |
 | `outputs/` | Model results, graphs and tuning parameters |
-| `docker/` | Docker development environment |
+| `docker/` | Docker environments: JupyterLab for development and a container that runs the pipeline |
 | `run.sh` | Script to run the pipeline |
 | `requirements.txt` | Required Python libraries |
+
+### Who Wrote Which File
+
+| File or folder | What it does | Written by |
+| --- | --- | --- |
+| `src/ingestion.py` | Loads the CSV into SQLite and reads it back with SQL | Ian (Lee Dong Geon) |
+| `src/preprocessing.py` | Time-based split, cleaning and feature engineering | Ian (Lee Dong Geon) |
+| `src/models.py` | Builds the three models and their tuning settings | Ian (Lee Dong Geon) |
+| `src/trainer.py` | Trains and tunes each model | Ian (Lee Dong Geon) |
+| `src/evaluator.py` | Calculates metrics, draws charts and saves the results | Ian (Lee Dong Geon) |
+| `src/pipeline.py`, `src/main.py`, `run.sh` | Runs all the stages in order and handles command-line options | Ian (Lee Dong Geon) |
+| `src/config.yaml` | All pipeline settings | Ian (Lee Dong Geon) |
+| `eda.ipynb` | Exploratory data analysis | Ian (Lee Dong Geon) and Han Jun Yi Joash |
+| `docker/Dockerfile`, `docker/docker-compose.yml` (development environment) | JupyterLab container for viewing and running the code | Han Jun Yi Joash |
+| `docker/Dockerfile.pipeline`, pipeline service in `docker/docker-compose.yml` | Container that runs the pipeline | Ian (Lee Dong Geon), with Yenuga Aryeesh helping on the Week 8 Docker work |
+| Repository setup, `requirements.txt` | Creating the repository, folder structure and package list | Han Jun Yi Joash |
+| `README.md`, `docker/DockerREADME.md` | Project and Docker documentation | Ian (Lee Dong Geon), reviewed by Han Jun Yi Joash |
+
+Han Jun Yi Joash also reviewed and merged the pull requests for the pipeline, and Yenuga Aryeesh reviewed and helped with the Week 8 Docker containerization.
 
 ## 3. How to Run the Project
 
@@ -69,8 +88,6 @@ The saved `.joblib` files contain the fitted preprocessor and model, allowing th
 
 ### Running with Docker
 
-### Running with Docker
-
 Make sure Docker Desktop is running before entering the commands below.
 
 #### Development environment
@@ -93,11 +110,21 @@ docker compose build pipeline
 docker compose run --rm pipeline
 ```
 
+The first build takes a few minutes. The full pipeline run takes about 2 to 3 minutes. For a quick run of about 30 seconds, add the no-tuning option:
+
+```bash
+docker compose run --rm pipeline --no-tuning
+```
+
 The pipeline automatically imports the data, performs preprocessing, trains and tunes the models, and generates the evaluation results.
 
 The results are saved in the `outputs/` folder and the selected models are saved in `saved_model/`.
 
 We tested the pipeline both locally using Python and inside Docker. Both environments produced the same model evaluation scores.
+
+#### Viewing the results
+
+The project folder is mounted into the containers, so the results appear on your own computer in the `outputs/` folder (comparison table, confusion matrices, feature importance charts and tuned parameters) and in `saved_model/`. In the JupyterLab development environment, open the `outputs` folder in the file browser on the left and double-click a `.png` or `.csv` file to view it. A finished run is already included in `outputs/`, so the results can be viewed without running anything. Running the pipeline again overwrites these files with the new run.
 
 #### Stopping Docker
 
